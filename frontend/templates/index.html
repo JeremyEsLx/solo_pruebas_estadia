@@ -1,0 +1,156 @@
+<!-- 
+  Main UI for FileBound Batch Export tool.
+  Includes login, project selection, file upload,
+  batch processing trigger, and output display.
+  Updated with modern sharp UI structure.
+-->
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>FileBound Batch Export | Sharp Export Tool</title>
+
+<!-- Google Fonts + Inter Font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+
+<!-- Libraries -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.min.js"></script>
+<!-- SheetJS para Excel -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<link rel="stylesheet" href="{% static 'css/index.css' %}">
+<link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563eb'%3E%3Cpath d='M4 4h16v16H4z'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- Modern dark navbar with sharp edges -->
+<div class="navbar">
+    <div class="navbar-left">
+        <b>FileBound Batch Export</b>
+    </div>
+    <div class="navbar-center">
+        <a href="/" class="nav-link active">Batch Export</a>
+        <a href="/local-export/" class="nav-link">Local Export</a>
+    </div>
+    <div class="navbar-right">
+        <button id="loadBtn" aria-label="Login to your account">Login</button>
+        <button id="clearBtn" aria-label="Logout from current session">Logout</button>
+    </div>
+</div>
+
+<div class="container">
+    <h2>Batch Processing Dashboard</h2>
+    <div class="subtitle">
+        Select your project and upload entry file to begin batch export
+    </div>
+
+    <!-- TOP ROW - Two cards side by side -->
+    <div class="top-row">
+        <!-- PROJECT SELECT CARD -->
+        <div class="card">
+            <label>Select Project</label>
+            <br><br>
+            <select id="projectSelect">
+                <option value="1">US - Custom Compliance - Imports</option>
+                <option value="13">Oakley - Customs Compliance - Imports</option>
+            </select>
+            <div style="margin-top: 12px; font-size: 12px; color: var(--text-muted);">
+                Active project will be used for batch processing
+            </div>
+        </div>
+
+        <!-- ENTRY FILE + FOLDER DATE CARD (combined) -->
+        <div class="card">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <!-- Left side: File Upload -->
+                <div>
+                    <label>Entry File</label>
+                    <div class="file-wrapper" style="margin-top: 12px;">
+                        <input type="file" id="entryFile" accept=".txt,.xlsx">
+                        <label for="entryFile" class="file-button">
+                            Choose File
+                        </label>
+                        <span id="fileName">No file selected</span>
+                    </div>
+                </div>
+
+                <!-- Right side: Folder Date -->
+                <div>
+                    <label>Folder Date</label>
+                    <input
+                        type="date"
+                        id="folderDate"
+                        style="margin-top: 12px; width: 100%;cursor: pointer;"
+                    >
+                </div>
+            </div>
+
+            <!-- Action buttons row -->
+            <div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+                <button id="groupsBtn" aria-label="Start batch search">Search Entry File</button>
+
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                    <input type="checkbox" id="zipToggle" checked>
+                    <span>Zip download?</span>
+                </label>
+            </div>
+
+            <!-- PREVIEW SECTION (visible after loading a file) -->
+            <div id="filePreviewSection" style="display: none; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-light);">
+                <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px;">
+                    <label style="font-size: 13px; font-weight: 500; color: var(--text-secondary);">Sheet:</label>
+                    <select id="sheetSelector" style="width: auto; padding: 6px 12px; min-width: 150px; display: none;">
+                        <option value="">Loading sheets...</option>
+                    </select>
+                    <span style="font-size: 13px; color: var(--text-muted);" id="entryCount">0 entries</span>
+                </div>
+                <div id="previewContainer" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--border-light); background: #fafcff;">
+                    <table id="previewTable" style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                        <thead>
+                            <tr style="background: #f1f5f9; border-bottom: 2px solid var(--border-light);">
+                                <th style="padding: 8px 12px; text-align: left; width: 60px;">#</th>
+                                <th style="padding: 8px 12px; text-align: left;">Entry Value(s)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewBody">
+                            <tr><td colspan="2" style="padding: 16px; text-align: center; color: var(--text-muted);">No file loaded</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TIMER DISPLAY -->
+    <div id="timer" class="timer">
+        Time: 0m 0s
+    </div>
+    
+    <!-- FILTER & STATS PANEL (populated by paginacion.js) -->
+    <div id="filterStatsPanel"></div>
+    <br>
+    <!-- OUTPUT SECTION (entries grid + pagination) -->
+    <div id="output" aria-live="polite">
+        <div style="display: flex; justify-content: center; align-items: center; min-height: 150px; color: var(--text-muted);">
+            Ready to process — select a file and click Search
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="{% static 'global/key.js' %}"></script>
+<script src="{% static 'Auth/login.js' %}"></script>
+<script type="module" src="{% static 'js/files/main.js' %}"></script>
+<script src="{% static 'js/app_demo.js' %}"></script>
+
+</body>
+</html>
